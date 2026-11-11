@@ -240,6 +240,16 @@ unsigned char TileDiagNE[GRD_H][GRD_W] = {
 unsigned char TileDiagNW[GRD_H][GRD_W] = {
     {X, X, X, X}, {X, B, S, X}, {X, N, B, X}, {X, X, X, X}};
 
+// Mirrors of the two above: open the UPPER wall of the pair. Used only when
+// the lower one is a client template tile that setCell will not overwrite
+// (CuteLott specs/features/client_template_tiles.md C-04a); listed after the
+// originals, so a gap the originals can close never reaches these.
+unsigned char TileDiagNEup[GRD_H][GRD_W] = {
+    {X, X, X, X}, {X, N, B, X}, {X, B, S, X}, {X, X, X, X}};
+
+unsigned char TileDiagNWup[GRD_H][GRD_W] = {
+    {X, X, X, X}, {X, B, N, X}, {X, S, B, X}, {X, X, X, X}};
+
 ///////////////////////////////////////////
 
 // a,b,c,d = Corner TL, RT, BR, BL e.g.
@@ -357,6 +367,8 @@ UpdateInfo cornerUpdates[] = {
 UpdateInfo diagonalUpdates[] = {
     {TileDiagNE, 0, 0, 0, 0, 0, 0, FLOOR, IGNORE},
     {TileDiagNW, 0, 0, 0, 0, 0, 0, FLOOR, IGNORE},
+    {TileDiagNEup, 0, 0, 0, 0, 0, 0, FLOOR, IGNORE}, // C-04a
+    {TileDiagNWup, 0, 0, 0, 0, 0, 0, FLOOR, IGNORE}, // C-04a
 };
 
 //
@@ -844,7 +856,14 @@ bool CaveSmoother::smoothTheGrid(UpdateInfo (&updateInfos)[SZ],
               (smoothedGrid[pos2.y][pos2.x] == false) &&
               keepsWalkable(mTileMap, pos1.x - 1, pos1.y - 1, up.t1) &&
               (up.t2 == IGNORE ||
-               keepsWalkable(mTileMap, pos2.x - 1, pos2.y - 1, up.t2))) {
+               keepsWalkable(mTileMap, pos2.x - 1, pos2.y - 1, up.t2)) &&
+              // Diagonal-gap step (the only caller with updateInGrid): a
+              // template tile drops the write (C-04), so do not record it as
+              // opened - let the mirror pattern open the other wall instead
+              // (client_template_tiles.md C-04a).
+              (!updateInGrid ||
+               Cave::getTile(mTileMap, pos1.x - 1, pos1.y - 1) <
+                   CLIENT_TILE_BASE)) {
             LOG_DEBUG("         SMOOTH1 -> " << up.t1);
             // Smooth the first (N/O) tile
             // - Need to translate the grid pos back to cave pos
@@ -869,6 +888,12 @@ bool CaveSmoother::smoothTheGrid(UpdateInfo (&updateInfos)[SZ],
               smoothedGrid[pos2.y][pos2.x] = true;
             } else {
               LOG_DEBUG("  IGNORE TILE2: " << pos2.x << "," << pos2.y);
+            }
+            // Diagonal-gap step: one opening per window. `value` was read
+            // before this write, so the C-04a mirror would still match and
+            // open the other wall too (client_template_tiles.md C-04a).
+            if (updateInGrid) {
+              break;
             }
           } else {
             LOG_DEBUG("  IGNORE p1:" << smoothedGrid[pos1.y][pos1.x]
