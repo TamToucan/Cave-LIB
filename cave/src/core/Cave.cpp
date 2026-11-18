@@ -677,6 +677,20 @@ int Cave::getAtlasIndex(int tile) {
   case TileName::WORLD_STONE:
     return Idx(7, 5);
 
+  // Pillar and statue (CuteLott monster_wave7_statues.md W7-01). These cells
+  // also held the V60c1CT / V60d1CT art, which the client's rotation table
+  // always draws from V60a1CT, so the cells were never sampled for them.
+  case TileName::PILLAR_S:
+  case TileName::PILLAR_W:
+  case TileName::PILLAR_N:
+  case TileName::PILLAR_E:
+    return Idx(6, 3);
+  case TileName::STATUE_S:
+  case TileName::STATUE_W:
+  case TileName::STATUE_N:
+  case TileName::STATUE_E:
+    return Idx(7, 3);
+
   case TileName::T45a:
     return Idx(2, 6);
   case TileName::T45b:

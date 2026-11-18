@@ -225,6 +225,21 @@ enum TileName {
   // sampled.
   WORLD_STONE,
 
+  // Pillars and gargoyle statues (CuteLott specs/features/
+  // monster_wave7_statues.md W7-01). Placed like WORLD_STONE by a
+  // post-generation tile-graphic swap. The suffix is the way the statue faces;
+  // the client draws each from one atlas cell, turned. A PILLAR is open
+  // ground; a STATUE has its own collider. Appended after WORLD_STONE so no
+  // existing id moves.
+  PILLAR_S,
+  PILLAR_W,
+  PILLAR_N,
+  PILLAR_E,
+  STATUE_S,
+  STATUE_W,
+  STATUE_N,
+  STATUE_E,
+
   TILE_COUNT,
 
   // NOTE: No sprite created past TILE_COUNT
