@@ -299,7 +299,11 @@ void Cave::drawTunnel(TileMap &tileMap, const BorderWall &node) {
       float actualX = fx1 + (stepX * i);
       float actualY = fy1 + (stepY * i);
 
-      float envelope = std::sin(pct * 3.14159265f);
+      // sin(pi * pct) by Bhaskara's approximation, within 0.0016 on [0, 1].
+      // Only + - * /, so MinGW and glibc agree to the bit; their sinf do not
+      // (CuteLott cave_gen_common.md GC-03/GC-15).
+      const float pq = pct * (1.0f - pct);
+      float envelope = 16.0f * pq / (5.0f - 4.0f * pq);
 
       float wiggleOffset =
           Algo::getSNoise2(
