@@ -116,7 +116,7 @@ struct DLAParams {
  *
  * WIGGLE — lateral deviation of the tunnel centreline:
  *   mWiggleAmplitude  Max lateral shift in tiles at the tunnel midpoint.
- *                     Offset = noise(x*freq, y*freq+seed) * amplitude * sin(t*PI)
+ *                     Offset = noise(x*freq, y*freq+seed) * amplitude * sin(t*PI) (Bhaskara approximation, GC-15)
  *                     0   = dead-straight centreline
  *                     0.5-1 = gentle, barely noticeable curve
  *                     3+  = erratic / wanders far from the straight path

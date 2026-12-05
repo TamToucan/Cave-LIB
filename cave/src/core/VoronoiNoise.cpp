@@ -58,12 +58,18 @@ struct Vector2f {
   float x, y;
 };
 
-// A 2D hash for Worley Noise feature points
-inline Vector2f hash22(Vector2f p) {
-  Vector2f q = {std::fmod(p.x * 127.1f + p.y * 311.7f, 289.0f),
-                std::fmod(p.x * 269.5f + p.y * 183.3f, 289.0f)};
-  return {std::abs(std::fmod(std::sin(q.x) * 43758.5453f, 1.0f)),
-          std::abs(std::fmod(std::sin(q.y) * 43758.5453f, 1.0f))};
+// Feature point of an integer Worley cell, in [0, 1] on each axis.
+// Integer hashing only, so every compiler and C library gives the same point.
+// It used to be the GLSL idiom fract(sin(q) * 43758.5453): MinGW's sinf
+// (x87 fsin) and glibc's differ in the last bit for 0.14 % of floats, and the
+// multiply turned that into a different point for 2.3 % of cells, so a seed
+// made a different VORONOI cave on Windows and Linux (CuteLott
+// cave_gen_common.md GC-03/GC-14).
+constexpr uint32_t kFeatureSaltX = 0x68e31da4u;
+constexpr uint32_t kFeatureSaltY = 0xb5297a4du;
+inline Vector2f hash22(int cx, int cy, uint32_t seed) {
+  return {rand01(cx, cy, seed ^ kFeatureSaltX),
+          rand01(cx, cy, seed ^ kFeatureSaltY)};
 }
 
 // Compute Worley ridge metric (d2 - d1)
@@ -75,15 +81,12 @@ float VoronoiNoise::worleyMetric(float px, float py, uint32_t seed) {
   float d1 = std::numeric_limits<float>::max();
   float d2 = std::numeric_limits<float>::max();
 
-  // Incorporate seed loosely by translating the grid
-  float sox = (seed & 0xFF) / 255.0f * 10.0f;
-  float soy = ((seed >> 8) & 0xFF) / 255.0f * 10.0f;
-
   for (int y = -1; y <= 1; ++y) {
     for (int x = -1; x <= 1; ++x) {
       Vector2f neighbor = {static_cast<float>(x), static_cast<float>(y)};
-      Vector2f gridPt = {pi.x + neighbor.x + sox, pi.y + neighbor.y + soy};
-      Vector2f offset = hash22(gridPt);
+      // The seed goes into the hash (GC-14), no longer a grid translation.
+      Vector2f offset = hash22(static_cast<int>(pi.x) + x,
+                               static_cast<int>(pi.y) + y, seed);
 
       Vector2f diff = {neighbor.x + offset.x - pf.x,
                        neighbor.y + offset.y - pf.y};
